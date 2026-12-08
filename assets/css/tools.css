@@ -1,0 +1,363 @@
+/* ============================================================
+   INTERACTIVE TOOLS: quote builder + boat measuring guide
+   Loaded only on /custom-cover-cost and /how-to-measure-a-boat-cover
+   ============================================================ */
+
+.detail-hero--short { height: clamp(220px, 38vh, 360px); }
+
+.tool-hero {
+  padding: var(--pad-section-v) var(--pad-section-h) var(--space-xl);
+  max-width: var(--container-max);
+  margin-inline: auto;
+}
+
+.tool-hero__title {
+  font-family: var(--font-heading);
+  font-size: clamp(30px, 4.5vw, 54px);
+  font-weight: 500;
+  line-height: 108%;
+  letter-spacing: -1px;
+  color: var(--color-near-black);
+  margin: var(--space-sm) 0 var(--space-md);
+  max-width: 820px;
+}
+
+.tool-hero__intro {
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 300;
+  line-height: 28px;
+  color: var(--color-mid-grey);
+  max-width: 680px;
+}
+
+.tool {
+  padding: 0 var(--pad-section-h) var(--pad-section-v);
+  max-width: var(--container-max);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-2xl);
+  align-items: start;
+}
+
+@media (max-width: 1023px) {
+  .tool { grid-template-columns: 1fr; }
+}
+
+.tool-step {
+  border: 0;
+  padding: 0;
+  margin: 0 0 var(--space-xl);
+  min-width: 0;
+}
+
+.tool-step__legend {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--color-near-black);
+  margin-bottom: var(--space-sm);
+  padding: 0;
+}
+
+.tool-step__num {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-near-black);
+  color: var(--color-white);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tool-step__hint {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 22px;
+  color: var(--color-mid-grey);
+  margin: -4px 0 var(--space-sm);
+}
+
+/* Choice chips (radio / checkbox) */
+.tool-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.tool-choice { position: relative; }
+
+.tool-choice input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.tool-choice span {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--color-near-black);
+  background: var(--color-white);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.tool-choice input:hover + span { border-color: var(--color-near-black); }
+
+.tool-choice input:checked + span {
+  background: var(--color-near-black);
+  border-color: var(--color-near-black);
+  color: var(--color-white);
+}
+
+.tool-choice input:focus-visible + span {
+  outline: 2px solid var(--color-near-black);
+  outline-offset: 2px;
+}
+
+/* Inputs */
+.tool-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.tool-field label {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--color-near-black);
+  margin-bottom: 6px;
+}
+
+.tool-field input,
+.tool-field select,
+.tool-field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 16px;
+  color: var(--color-near-black);
+  background: var(--color-white);
+}
+
+.tool-field textarea { min-height: 90px; resize: vertical; }
+
+.tool-field input:focus,
+.tool-field select:focus,
+.tool-field textarea:focus {
+  outline: 2px solid var(--color-near-black);
+  outline-offset: 1px;
+  border-color: var(--color-near-black);
+}
+
+.tool-field--wide { grid-column: 1 / -1; }
+
+/* Result panel */
+.tool-result {
+  position: sticky;
+  top: 110px;
+  background: var(--color-dark);
+  color: var(--color-white);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+}
+
+@media (max-width: 1023px) {
+  .tool-result { position: static; }
+}
+
+.tool-result__label {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--color-light-grey);
+  margin-bottom: 8px;
+}
+
+.tool-result__title {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  margin-bottom: var(--space-sm);
+}
+
+.tool-result__price {
+  font-family: var(--font-heading);
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.tool-result__note,
+.tool-result__empty,
+.tool-result__drivers li {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 22px;
+  color: var(--color-light-grey);
+}
+
+.tool-result__drivers {
+  list-style: none;
+  margin: var(--space-md) 0;
+  padding: var(--space-md) 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tool-result__drivers li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.tool-result__drivers li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-light-grey);
+}
+
+.tool-result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: var(--space-md);
+}
+
+.tool-result__actions .btn--wa {
+  background: #25D366;
+  color: #0b2414;
+}
+
+.tool-result__alt {
+  color: var(--color-light-grey);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+
+.tool-result__alt:hover { color: var(--color-white); }
+
+.tool-result__empty { color: var(--color-light-grey); }
+
+/* Boat diagram */
+.boat-diagram {
+  background: var(--color-off-white);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  margin-bottom: var(--space-xl);
+}
+
+.boat-diagram svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.boat-diagram__caption {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-mid-grey);
+  margin-top: 8px;
+  text-align: center;
+}
+
+.boat-diagram .hull { fill: #e7e5e1; stroke: #3d3d47; stroke-width: 2; }
+.boat-diagram .detail { fill: none; stroke: #3d3d47; stroke-width: 2; }
+.boat-diagram .glass { fill: #cfe0ea; stroke: #3d3d47; stroke-width: 2; }
+.boat-diagram .motor { fill: #9a9aa3; stroke: #3d3d47; stroke-width: 2; }
+.boat-diagram .dim { stroke: #a4a4a4; stroke-width: 2; fill: none; transition: stroke 0.2s ease, stroke-width 0.2s ease; }
+.boat-diagram .dim-label { font-family: Inter, sans-serif; font-size: 18px; font-weight: 700; fill: #a4a4a4; transition: fill 0.2s ease; }
+.boat-diagram .dim.is-active { stroke: #d9480f; stroke-width: 3.5; }
+.boat-diagram .dim-label.is-active { fill: #d9480f; }
+
+.measure-tip {
+  border-left: 3px solid var(--color-light-grey);
+  padding: 4px 0 4px 14px;
+  margin-top: 8px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 22px;
+  color: var(--color-mid-grey);
+}
+
+.measure-tip.is-active { border-left-color: #d9480f; }
+
+.tool-checklist {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: var(--space-sm);
+}
+
+.tool-checklist li {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 300;
+  line-height: 24px;
+  color: var(--color-mid-grey);
+  padding-left: 26px;
+  position: relative;
+}
+
+.tool-checklist li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--color-mid-grey);
+  border-radius: 4px;
+}
+
+.measure-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0 0 var(--space-sm);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.measure-summary dt { color: var(--color-light-grey); font-weight: 300; }
+.measure-summary dd { color: var(--color-white); font-weight: 600; margin: 0; }
