@@ -183,4 +183,18 @@
     });
   }
 
+  // Testimonials: previous/next buttons scroll the review track by one card
+  var reviewTrack = document.querySelector('[data-testimonials-track]');
+  if (reviewTrack) {
+    var scrollReviews = function (dir) {
+      var card = reviewTrack.querySelector('.review-card');
+      var step = card ? card.getBoundingClientRect().width + 24 : 320;
+      reviewTrack.scrollBy({ left: dir * step, behavior: 'smooth' });
+    };
+    var prevBtn = document.querySelector('[data-testimonials-prev]');
+    var nextBtn = document.querySelector('[data-testimonials-next]');
+    if (prevBtn) prevBtn.addEventListener('click', function () { scrollReviews(-1); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { scrollReviews(1); });
+  }
+
 })();

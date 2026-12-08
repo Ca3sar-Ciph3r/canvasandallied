@@ -526,6 +526,7 @@ button, input, textarea, select {
   gap: var(--space-xs);
 }
 
+.site-footer__links li,
 .site-footer__links a {
   font-family: var(--font-body);
   font-size: var(--text-sm);
@@ -1129,6 +1130,91 @@ details[open] .services-accordion__toggle { transform: rotate(45deg); }
   letter-spacing: 0.96px;
   color: var(--color-light-grey);
   flex: 1;
+}
+
+.review-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.review-card__date {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 0.5px;
+  color: var(--color-light-grey);
+}
+
+.review-card__avatar--initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-mid-grey);
+  color: var(--color-white);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.testimonials__rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: var(--space-md);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--color-near-black);
+}
+
+.testimonials__score {
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.testimonials__rating .review-card__stars svg {
+  width: 18px;
+  height: 18px;
+}
+
+.testimonials__count {
+  color: var(--color-mid-grey);
+}
+
+.testimonials__link {
+  color: var(--color-near-black);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.testimonials__nav {
+  display: flex;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.testimonials__btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-mid-grey);
+  background: transparent;
+  color: var(--color-near-black);
+  font-size: 18px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.testimonials__btn:hover,
+.testimonials__btn:focus-visible {
+  background-color: var(--color-near-black);
+  color: var(--color-white);
 }
 
 
@@ -2538,4 +2624,15 @@ details[open] .services-accordion__toggle { transform: rotate(45deg); }
     color: #fff;
   }
   .showcase-card__desc { display: none; }
+}
+
+/* Homepage hero eyebrow: carries the H1 (service + city) above the slogan */
+.hero__eyebrow {
+  font-family: var(--font-body);
+  font-size: clamp(13px, 1.2vw, 16px);
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.9);
+  margin-bottom: var(--space-md);
 }
