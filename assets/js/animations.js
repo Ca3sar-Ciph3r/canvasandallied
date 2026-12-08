@@ -101,18 +101,21 @@
     });
   });
 
+  // Batched: one shared ScrollTrigger pass per selector instead of one
+  // trigger per element. Same reveal, far less layout work on load.
   function scrollReveal(selector, fromVars, toVars) {
-    gsap.utils.toArray(selector).forEach(function (el) {
-      if (heroChildSet.has(el)) return;
-      gsap.fromTo(el, fromVars,
-        Object.assign({}, toVars, {
-          scrollTrigger: {
-            trigger: el,
-            start: 'top 88%',
-            toggleActions: 'play none none none'
-          }
-        })
-      );
+    var els = gsap.utils.toArray(selector).filter(function (el) {
+      return !heroChildSet.has(el);
+    });
+    if (!els.length) return;
+    ScrollTrigger.batch(els, {
+      start: 'top 88%',
+      once: true,
+      onEnter: function (batch) {
+        gsap.fromTo(batch, fromVars,
+          Object.assign({}, toVars, { stagger: 0.08, overwrite: true })
+        );
+      }
     });
   }
 

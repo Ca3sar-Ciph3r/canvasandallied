@@ -27,12 +27,20 @@
   <link rel="stylesheet" href="/assets/css/main.css" />
   <link rel="stylesheet" href="/assets/css/animations.css" />
 
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-QF3GV9E5EQ"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-QF3GV9E5EQ');
+    // Load Google Analytics after the page has rendered so it doesn't block it
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-QF3GV9E5EQ';
+        document.head.appendChild(s);
+      }, 1500);
+    });
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
 
