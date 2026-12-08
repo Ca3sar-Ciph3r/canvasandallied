@@ -1,288 +1,213 @@
+/* ============================================================
+   ANIMATIONS: dependency-free (replaces GSAP + ScrollTrigger)
+   Canvas and Allied
+
+   IntersectionObserver adds .is-visible; CSS transitions in
+   animations.css do the motion. Scroll-linked effects (hero
+   parallax, desktop showcase) use one rAF-throttled scroll handler.
+   ============================================================ */
 (function () {
   'use strict';
 
-  // ── REDUCED MOTION: show everything instantly and bail ────────────
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    document.querySelectorAll(
-      '.reveal-up, .reveal-fade, .reveal-down, .reveal-left, .reveal-right'
-    ).forEach(function (el) { el.classList.add('is-visible'); });
-    return;
+  var REVEAL = '.reveal-up, .reveal-fade, .reveal-down, .reveal-left, .reveal-right';
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function show(el, delay) {
+    if (delay != null) el.style.transitionDelay = delay + 's';
+    el.classList.add('is-visible');
   }
 
-  // ── GSAP GUARD: fall back to IntersectionObserver if CDN failed ───
-  if (typeof gsap === 'undefined') {
-    var observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12 });
-    document.querySelectorAll(
-      '.reveal-up, .reveal-fade, .reveal-down, .reveal-left, .reveal-right'
-    ).forEach(function (el) { observer.observe(el); });
-    return;
+  function hasDelayClass(el) {
+    return /\breveal-delay-\d\b/.test(el.className);
   }
 
-  gsap.registerPlugin(ScrollTrigger);
-
-  // ── HERO PARALLAX ─────────────────────────────────────────────────
-  // Subtle background scroll at 60% of page speed — premium depth effect
-  var heroBg = document.querySelector('.hero__bg, .page-hero__bg');
-  if (heroBg) {
-    var heroSection = heroBg.closest('section') || heroBg.parentElement;
-    gsap.fromTo(heroBg,
-      { yPercent: -8 },
-      {
-        yPercent: 8,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: heroSection,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: true
-        }
-      }
-    );
+  // ── REDUCED MOTION: show everything instantly ─────────────────────
+  if (reduce) {
+    document.querySelectorAll(REVEAL + ', .stagger > *').forEach(function (el) {
+      el.classList.add('is-visible');
+    });
+    return;
   }
 
   // ── HERO TEXT ENTRANCE ────────────────────────────────────────────
-  // Timed stagger (not scroll) — fires after nav animation settles at 1s
-  var heroContent = document.querySelector('.hero__content');
-  if (heroContent) {
-    var heroEls = Array.from(
-      heroContent.querySelectorAll('.reveal-up, .reveal-fade')
-    );
-    if (heroEls.length) {
-      gsap.fromTo(heroEls,
-        { opacity: 0, y: 28 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 1.1,
-          delay: 1.15,
-          stagger: 0.18,
-          ease: 'expo.out',
-          clearProps: 'transform'
-        }
-      );
-    }
-  }
-
-  // ── PAGE-HERO TEXT ENTRANCE (contact, services, service pages) ────
-  var pageHeroContent = document.querySelector('.page-hero__content');
-  if (pageHeroContent) {
-    var pageEls = Array.from(
-      pageHeroContent.querySelectorAll('.reveal-up, .reveal-fade')
-    );
-    if (pageEls.length) {
-      gsap.fromTo(pageEls,
-        { opacity: 0, y: 20 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 1.0,
-          delay: 1.15,
-          stagger: 0.15,
-          ease: 'expo.out',
-          clearProps: 'transform'
-        }
-      );
-    }
-  }
-
-  // ── SCROLL REVEALS ─────────────────────────────────────────────────
-  // Build a Set of hero child elements to exclude from scroll reveals
-  var heroChildSet = new Set();
-  ['.hero__content *', '.page-hero__content *'].forEach(function (sel) {
-    document.querySelectorAll(sel).forEach(function (el) {
-      heroChildSet.add(el);
+  // Timed stagger after the nav settles (1.15s, 0.18s apart)
+  var heroSet = new Set();
+  [['.hero__content', 0.18], ['.page-hero__content', 0.15]].forEach(function (cfg) {
+    var box = document.querySelector(cfg[0]);
+    if (!box) return;
+    var els = Array.prototype.slice.call(box.querySelectorAll('.reveal-up, .reveal-fade'));
+    els.forEach(function (el) { heroSet.add(el); });
+    box.querySelectorAll('*').forEach(function (el) { heroSet.add(el); });
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        els.forEach(function (el, i) { show(el, 1.15 + i * cfg[1]); });
+      });
     });
   });
 
-  // Batched: one shared ScrollTrigger pass per selector instead of one
-  // trigger per element. Same reveal, far less layout work on load.
-  function scrollReveal(selector, fromVars, toVars) {
-    var els = gsap.utils.toArray(selector).filter(function (el) {
-      return !heroChildSet.has(el);
+  // ── STAGGER GROUPS ────────────────────────────────────────────────
+  // Children reveal 0.12s apart when the parent reaches 85% of the viewport
+  var staggerChildren = new Set();
+  var staggerObs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      Array.prototype.forEach.call(entry.target.children, function (child, i) {
+        if (!heroSet.has(child)) show(child, i * 0.12);
+      });
+      staggerObs.unobserve(entry.target);
     });
-    if (!els.length) return;
-    ScrollTrigger.batch(els, {
-      start: 'top 88%',
-      once: true,
-      onEnter: function (batch) {
-        gsap.fromTo(batch, fromVars,
-          Object.assign({}, toVars, { stagger: 0.08, overwrite: true })
-        );
-      }
-    });
-  }
+  }, { rootMargin: '0px 0px -15% 0px' });
 
-  scrollReveal('.reveal-up',
-    { opacity: 0, y: 36 },
-    { opacity: 1, y: 0, duration: 1.1, ease: 'expo.out', clearProps: 'transform' }
-  );
-  scrollReveal('.reveal-fade',
-    { opacity: 0 },
-    { opacity: 1, duration: 1.0, ease: 'power2.out' }
-  );
-  scrollReveal('.reveal-down',
-    { opacity: 0, y: -24 },
-    { opacity: 1, y: 0, duration: 1.0, ease: 'expo.out', clearProps: 'transform' }
-  );
-  scrollReveal('.reveal-left',
-    { opacity: 0, x: -44 },
-    { opacity: 1, x: 0, duration: 1.1, ease: 'expo.out', clearProps: 'transform' }
-  );
-  scrollReveal('.reveal-right',
-    { opacity: 0, x: 44 },
-    { opacity: 1, x: 0, duration: 1.1, ease: 'expo.out', clearProps: 'transform' }
-  );
-
-  // ── STAGGER GROUPS ─────────────────────────────────────────────────
-  gsap.utils.toArray('.stagger').forEach(function (parent) {
-    var children = Array.from(parent.children).filter(function (c) {
-      return !heroChildSet.has(c);
+  document.querySelectorAll('.stagger').forEach(function (parent) {
+    Array.prototype.forEach.call(parent.children, function (child) {
+      if (heroSet.has(child)) return;
+      staggerChildren.add(child);
+      if (!child.matches(REVEAL)) child.classList.add('stagger-child');
     });
-    if (!children.length) return;
-    gsap.fromTo(children,
-      { opacity: 0, y: 32 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 1.0,
-        ease: 'expo.out',
-        stagger: 0.12,
-        clearProps: 'transform',
-        scrollTrigger: {
-          trigger: parent,
-          start: 'top 85%',
-          toggleActions: 'play none none none'
-        }
-      }
-    );
+    staggerObs.observe(parent);
+  });
+
+  // ── SCROLL REVEALS ────────────────────────────────────────────────
+  // Elements entering together are staggered 0.08s apart
+  var revealObs = new IntersectionObserver(function (entries) {
+    var batch = entries.filter(function (e) { return e.isIntersecting; });
+    batch.forEach(function (entry, i) {
+      var el = entry.target;
+      show(el, hasDelayClass(el) ? null : i * 0.08);
+      revealObs.unobserve(el);
+    });
+  }, { rootMargin: '0px 0px -12% 0px' });
+
+  document.querySelectorAll(REVEAL).forEach(function (el) {
+    if (heroSet.has(el) || staggerChildren.has(el)) return;
+    revealObs.observe(el);
   });
 
   // ── TRUST BAR COUNT-UP ────────────────────────────────────────────
+  var countObs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      var el = entry.target;
+      countObs.unobserve(el);
+      if (el.dataset.countFade) { el.style.opacity = '1'; return; }
+      var target = parseFloat(el.dataset.countTo);
+      var suffix = el.dataset.countSuffix || '';
+      var start = null;
+      var step = function (ts) {
+        if (start === null) start = ts;
+        var t = Math.min((ts - start) / 2000, 1);
+        var eased = 1 - (1 - t) * (1 - t); // power2.out
+        el.textContent = Math.round(target * eased) + suffix;
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }, { rootMargin: '0px 0px -15% 0px' });
+
   document.querySelectorAll('.trust-bar__number').forEach(function (el) {
-    var raw     = el.textContent.trim();
-    var hasPlus = raw.indexOf('+') !== -1;
-    var hasPct  = raw.indexOf('%') !== -1;
-    var num     = parseFloat(raw.replace(/[^0-9.]/g, ''));
+    var raw = el.textContent.trim();
+    var num = parseFloat(raw.replace(/[^0-9.]/g, ''));
     if (isNaN(num)) return;
-
-    var suffix = (hasPlus ? '+' : '') + (hasPct ? '%' : '');
-
-    // Year-like numbers (≥ 1000) just fade in — counting from 0 looks odd
+    var suffix = (raw.indexOf('+') !== -1 ? '+' : '') + (raw.indexOf('%') !== -1 ? '%' : '');
     if (num >= 1000) {
-      gsap.fromTo(el,
-        { opacity: 0 },
-        {
-          opacity: 1,
-          duration: 1.2,
-          ease: 'power2.out',
-          scrollTrigger: { trigger: el, start: 'top 85%',
-            toggleActions: 'play none none none' }
-        }
-      );
-      return;
+      // Year-like numbers just fade in; counting from 0 looks odd
+      el.dataset.countFade = '1';
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 1.2s cubic-bezier(0.33, 1, 0.68, 1)';
+    } else {
+      el.dataset.countTo = String(num);
+      el.dataset.countSuffix = suffix;
+      el.textContent = '0' + suffix;
     }
-
-    el.textContent = '0' + suffix;
-
-    ScrollTrigger.create({
-      trigger: el,
-      start: 'top 85%',
-      once: true,
-      onEnter: function () {
-        var obj = { val: 0 };
-        gsap.to(obj, {
-          val: num,
-          duration: 2.0,
-          ease: 'power2.out',
-          onUpdate: function () {
-            el.textContent = Math.round(obj.val) + suffix;
-          }
-        });
-      }
-    });
+    countObs.observe(el);
   });
 
-  // ── SERVICE CARD — IMAGE ZOOM ON HOVER ───────────────────────────
-  gsap.utils.toArray('.service-card').forEach(function (card) {
-    var img = card.querySelector('.service-card__bg');
-    if (!img) return;
-    card.addEventListener('mouseenter', function () {
-      gsap.to(img, { scale: 1.09, duration: 0.55, ease: 'power2.out' });
+  // ── SCROLL-LINKED EFFECTS ─────────────────────────────────────────
+  var scrollFns = [];
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      for (var i = 0; i < scrollFns.length; i++) scrollFns[i]();
     });
-    card.addEventListener('mouseleave', function () {
-      gsap.to(img, { scale: 1.0, duration: 0.5, ease: 'power2.inOut' });
-    });
-  });
-
-  // ── SHOWCASE CARD — IMAGE ZOOM ON HOVER ──────────────────────────
-  gsap.utils.toArray('.showcase-card').forEach(function (card) {
-    var img = card.querySelector('.showcase-card__bg');
-    if (!img) return;
-    card.addEventListener('mouseenter', function () {
-      gsap.to(img, { scale: 1.07, duration: 0.6, ease: 'power2.out' });
-    });
-    card.addEventListener('mouseleave', function () {
-      gsap.to(img, { scale: 1.0, duration: 0.55, ease: 'power2.inOut' });
-    });
-  });
-
-  // ── HORIZONTAL SHOWCASE SCROLL ────────────────────────────────────
-  // Desktop only: pin the section and drive horizontal scroll via scrub
-  var showcaseSection = document.querySelector('[data-showcase]');
-  var showcaseTrack   = document.querySelector('.showcase-track');
-  if (showcaseSection && showcaseTrack && window.innerWidth >= 1200) {
-    var cards     = showcaseTrack.querySelectorAll('.showcase-card');
-    var scrollDist = showcaseTrack.scrollWidth - window.innerWidth;
-
-    if (scrollDist > 0 && cards.length > 1) {
-      gsap.to(showcaseTrack, {
-        x: -scrollDist,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: showcaseSection,
-          pin: true,
-          scrub: 1.2,
-          start: 'top top',
-          end: '+=' + scrollDist,
-          snap: {
-            snapTo: 1 / (cards.length - 1),
-            duration: { min: 0.2, max: 0.4 },
-            ease: 'power1.inOut'
-          },
-          onUpdate: function (self) {
-            var bar = document.querySelector('.showcase-progress__bar');
-            if (bar) gsap.set(bar, { scaleX: self.progress });
-          }
-        }
-      });
-
-      // Animate content in each card as it becomes active
-      cards.forEach(function (card, i) {
-        var content = card.querySelector('.showcase-card__content');
-        if (!content) return;
-        gsap.fromTo(content,
-          { opacity: 0, y: 32 },
-          {
-            opacity: 1, y: 0, duration: 0.8, ease: 'expo.out',
-            scrollTrigger: {
-              trigger: showcaseSection,
-              start: 'top+=' + (i * (scrollDist / (cards.length - 1)) * 0.85) + ' top',
-              toggleActions: 'play none none reverse',
-              containerAnimation: ScrollTrigger.getAll().find(function(t) {
-                return t.vars && t.vars.trigger === showcaseSection && t.vars.pin;
-              })
-            }
-          }
-        );
-      });
-    }
   }
 
+  // Hero parallax: background drifts from -8% to +8% as the hero scrolls away
+  var heroBg = document.querySelector('.hero__bg, .page-hero__bg');
+  if (heroBg) {
+    var heroSection = heroBg.closest('section') || heroBg.parentElement;
+    var parallax = function () {
+      var h = heroSection.offsetHeight;
+      var y = window.scrollY;
+      if (y > h) return;
+      var p = Math.max(0, Math.min(1, y / h));
+      heroBg.style.transform = 'translate3d(0,' + (-8 + 16 * p) + '%,0)';
+    };
+    scrollFns.push(parallax);
+    parallax();
+  }
+
+  // Desktop showcase: sticky pinned panel, vertical scroll drives the
+  // horizontal track, progress bar fills, card content fades in per card
+  var showcase = document.querySelector('[data-showcase]');
+  var track = document.querySelector('.showcase-track');
+  var desktop = window.matchMedia('(min-width: 1200px)');
+  if (showcase && track) {
+    var cards = track.querySelectorAll('.showcase-card');
+    var bar = showcase.querySelector('.showcase-progress__bar');
+    var dist = 0;
+    var snapTimer = null;
+
+    var layout = function () {
+      if (desktop.matches && cards.length > 1) {
+        dist = track.scrollWidth - window.innerWidth;
+        showcase.classList.add('is-pinned');
+        showcase.style.height = (window.innerHeight + dist) + 'px';
+      } else {
+        dist = 0;
+        showcase.classList.remove('is-pinned');
+        showcase.style.height = '';
+        track.style.transform = '';
+        cards.forEach(function (c) { c.classList.add('is-active'); });
+      }
+      update();
+    };
+
+    var progress = function () {
+      var top = showcase.getBoundingClientRect().top;
+      return Math.max(0, Math.min(1, -top / dist));
+    };
+
+    var update = function () {
+      if (!dist) return;
+      var p = progress();
+      track.style.transform = 'translate3d(' + (-dist * p) + 'px,0,0)';
+      if (bar) bar.style.transform = 'scaleX(' + p + ')';
+      var inView = showcase.getBoundingClientRect().top < window.innerHeight * 0.5;
+      cards.forEach(function (card, i) {
+        var threshold = (i / (cards.length - 1)) * 0.85;
+        card.classList.toggle('is-active', inView && p >= threshold - 0.001);
+      });
+      // Snap to the nearest card once scrolling settles inside the section
+      clearTimeout(snapTimer);
+      var rect = showcase.getBoundingClientRect();
+      if (rect.top < 0 && rect.bottom > window.innerHeight) {
+        snapTimer = setTimeout(function () {
+          var steps = cards.length - 1;
+          var target = Math.round(progress() * steps) / steps;
+          var y = window.scrollY + showcase.getBoundingClientRect().top + target * dist;
+          if (Math.abs(y - window.scrollY) > 4) window.scrollTo({ top: y, behavior: 'smooth' });
+        }, 180);
+      }
+    };
+
+    scrollFns.push(update);
+    window.addEventListener('resize', layout);
+    window.addEventListener('load', layout);
+    layout();
+  }
+
+  if (scrollFns.length) window.addEventListener('scroll', onScroll, { passive: true });
 })();

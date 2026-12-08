@@ -130,6 +130,7 @@
 html {
   scroll-behavior: smooth;
   overflow-x: hidden;
+  overflow-x: clip; /* clip, not hidden: keeps position: sticky working */
 }
 
 body {
@@ -142,6 +143,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 h1, h2, h3, h4, h5, h6, p, figure { margin: 0; }
@@ -1305,7 +1307,7 @@ details[open] .services-accordion__toggle { transform: rotate(45deg); }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* zoom transition handled by GSAP in animations.js */
+  /* hover zoom: see animations.css */
 }
 
 .service-card__overlay {

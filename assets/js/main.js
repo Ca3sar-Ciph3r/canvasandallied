@@ -118,21 +118,21 @@
 
   /* ── PAGE TRANSITIONS ─────────────────────────────────────── */
   /*
-   * .page-overlay starts fully opaque (white) via CSS.
-   * On load: GSAP fades it out (page fades in).
+   * .page-overlay fades out on load via a CSS animation (animations.css),
+   * so first paint never waits on JavaScript.
    * On internal link click: fade to white, then navigate.
    */
   var overlay = document.querySelector('.page-overlay');
   if (overlay) {
-    if (typeof gsap !== 'undefined') {
-      gsap.to(overlay, { opacity: 0, duration: 0.55, delay: 0.1,
-        onComplete: function () { overlay.style.pointerEvents = 'none'; overlay.style.display = 'none'; }
-      });
-    } else {
-      overlay.style.transition = 'opacity 0.55s ease';
-      overlay.style.opacity    = '0';
-      setTimeout(function () { overlay.style.display = 'none'; }, 650);
-    }
+    var hideOverlay = function () {
+      overlay.style.transition = '';
+      overlay.style.opacity = '';
+      overlay.style.pointerEvents = 'none';
+      overlay.style.display = 'none';
+    };
+    overlay.addEventListener('animationend', hideOverlay);
+    // Back/forward cache restores the page as it was when we left: faded to white
+    window.addEventListener('pageshow', function (e) { if (e.persisted) hideOverlay(); });
 
     document.addEventListener('click', function (e) {
       var link = e.target.closest('a[href]');
@@ -144,19 +144,15 @@
       if (link.target === '_blank') return;
 
       e.preventDefault();
-      overlay.style.display      = '';
+      overlay.style.animation     = 'none';
+      overlay.style.visibility    = 'visible';
+      overlay.style.display       = '';
       overlay.style.pointerEvents = 'auto';
-
-      if (typeof gsap !== 'undefined') {
-        gsap.fromTo(overlay, { opacity: 0 }, {
-          opacity: 1, duration: 0.35,
-          onComplete: function () { window.location.href = href; }
-        });
-      } else {
-        overlay.style.transition = 'opacity 0.35s ease';
-        overlay.style.opacity    = '1';
-        setTimeout(function () { window.location.href = href; }, 380);
-      }
+      overlay.style.opacity       = '0';
+      void overlay.offsetWidth; // commit the starting opacity before transitioning
+      overlay.style.transition    = 'opacity 0.35s ease';
+      overlay.style.opacity       = '1';
+      setTimeout(function () { window.location.href = href; }, 380);
     });
   }
 
@@ -172,12 +168,10 @@
         var cat = btn.dataset.filter;
         galleryItems.forEach(function (item) {
           var show = cat === 'all' || item.dataset.category === cat;
-          if (typeof gsap !== 'undefined') {
-            gsap.to(item, { opacity: show ? 1 : 0.15, scale: show ? 1 : 0.97,
-              duration: 0.35, ease: 'power2.out' });
-          } else {
-            item.style.opacity = show ? '1' : '0.15';
-          }
+          item.style.transition = 'opacity 0.35s cubic-bezier(0.33, 1, 0.68, 1), transform 0.35s cubic-bezier(0.33, 1, 0.68, 1)';
+          item.style.transitionDelay = '0s';
+          item.style.opacity = show ? '1' : '0.15';
+          item.style.transform = show ? '' : 'scale(0.97)';
         });
       });
     });

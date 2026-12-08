@@ -11,24 +11,82 @@
 
 /* ── SCROLL REVEAL ──────────────────────────────────────────── */
 /*
-   Initial hidden states — GSAP drives all animation.
-   No CSS transition here: GSAP owns the timing. If GSAP fails to load,
-   the .is-visible fallback below snaps elements visible instantly.
+   animations.js (IntersectionObserver) adds .is-visible; these CSS
+   transitions do the motion. Distances and easing match the previous
+   GSAP setup: expo.out = cubic-bezier(0.16, 1, 0.3, 1),
+   power2.out = cubic-bezier(0.33, 1, 0.68, 1).
 */
-.reveal-up    { opacity: 0; transform: translateY(-10px); }
-.reveal-fade  { opacity: 0; transform: none; }
-.reveal-down  { opacity: 0; transform: translateY(10px); }
-.reveal-left  { opacity: 0; transform: translateX(-24px); }
-.reveal-right { opacity: 0; transform: translateX(24px); }
+.reveal-up,
+.reveal-down,
+.reveal-left,
+.reveal-right,
+.stagger-child {
+  opacity: 0;
+  transition: opacity 1.1s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal-up     { transform: translateY(36px); }
+.reveal-down   { transform: translateY(-24px); }
+.reveal-left   { transform: translateX(-44px); }
+.reveal-right  { transform: translateX(44px); }
+.stagger-child { transform: translateY(32px); transition-duration: 1s; }
+
+.reveal-fade {
+  opacity: 0;
+  transition: opacity 1s cubic-bezier(0.33, 1, 0.68, 1);
+}
 
 .reveal-up.is-visible,
 .reveal-fade.is-visible,
 .reveal-down.is-visible,
 .reveal-left.is-visible,
-.reveal-right.is-visible {
+.reveal-right.is-visible,
+.stagger-child.is-visible {
   opacity: 1;
   transform: none;
 }
+
+
+/* ── PAGE FADE-IN ────────────────────────────────────────────── */
+/* White overlay fades out with CSS alone, so first paint never waits on JS */
+.page-overlay {
+  animation: pageOverlayOut 0.55s ease 0.1s forwards;
+}
+@keyframes pageOverlayOut {
+  to { opacity: 0; visibility: hidden; }
+}
+
+
+/* ── CARD IMAGE ZOOM ON HOVER ────────────────────────────────── */
+.service-card__bg,
+.showcase-card__bg {
+  transition: transform 0.55s cubic-bezier(0.33, 1, 0.68, 1);
+}
+@media (hover: hover) {
+  .service-card:hover .service-card__bg   { transform: scale(1.09); }
+  .showcase-card:hover .showcase-card__bg { transform: scale(1.07); }
+}
+
+
+/* ── DESKTOP SHOWCASE: STICKY HORIZONTAL SCROLL ──────────────── */
+/* animations.js sets the section height and adds .is-pinned (>=1200px) */
+.showcase-section.is-pinned .showcase-pin-wrap {
+  position: sticky;
+  top: 0;
+}
+.showcase-section.is-pinned .showcase-track {
+  will-change: transform;
+}
+.showcase-section.is-pinned .showcase-card .showcase-card__content {
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.showcase-section.is-pinned .showcase-card:not(.is-active) .showcase-card__content {
+  opacity: 0;
+  transform: translateY(32px);
+}
+.showcase-pin-wrap { position: relative; }
+.showcase-pin-wrap .showcase-progress { z-index: 3; }
 
 
 /* ── STAGGER DELAYS ─────────────────────────────────────────── */
@@ -155,6 +213,9 @@
 
   .hover-lift  { transition: none; }
   .hover-scale { transition: none; }
+
+  .stagger-child { transition: none; opacity: 1; transform: none; }
+  .page-overlay  { animation: none; display: none; }
 }
 
 
